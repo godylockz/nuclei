@@ -128,7 +128,11 @@ func newUploadClient() *retryablehttp.Client {
 // SetScanID sets the scan id for the upload writer
 func (u *UploadWriter) SetScanID(id string) error {
 	if !xidRegex.MatchString(id) {
-		gologger.Warning().Msgf("invalid asset id provided (unknown xid format): %s", id)
+		logger := u.Logger
+		if logger == nil {
+			logger = gologger.DefaultLogger
+		}
+		logger.Warning().Msgf("invalid asset id provided (unknown xid format): %s", id)
 	}
 	u.scanID = id
 	return nil
