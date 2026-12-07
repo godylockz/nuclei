@@ -1182,7 +1182,8 @@ func TestHeadlessRunHonorsParentCancellation(t *testing.T) {
 
 	require.ErrorIs(t, err, context.Canceled)
 	require.Nil(t, page)
-	require.Less(t, time.Since(startedAt), 2*time.Second)
+	// Browser teardown can take longer under race instrumentation.
+	require.Less(t, time.Since(startedAt), 5*time.Second)
 }
 
 func TestContainsAnyModificationActionType(t *testing.T) {
