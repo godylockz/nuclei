@@ -357,25 +357,21 @@ func (e *NucleiEngine) ExecuteCallbackWithCtx(ctx context.Context, callback ...f
 		_ = e.engine.ExecuteScanWithOpts(ctx, templatesAndWorkflows, e.inputProvider, false)
 	}()
 
-	// wait for context to be cancelled
+	scanFinished := wait(&wg)
 	select {
 	case <-ctx.Done():
-		<-wait(&wg) // wait for scan to finish
-
+		<-scanFinished
+	case <-scanFinished:
+	}
+	if err := ctx.Err(); err != nil {
 		// Only a cancelled scan saves its progress; a finished scan has nothing
 		// to resume.
 		if e.opts.Resume != "" {
-			err := e.saveResumeCfg()
-			if err != nil {
-				// Join the save error so the caller learns the file was not
-				// written, while errors.Is still matches the context error.
-				return errors.Join(ctx.Err(), err)
+			if saveErr := e.saveResumeCfg(); saveErr != nil {
+				return errors.Join(err, saveErr)
 			}
 		}
-
-		return ctx.Err()
-	case <-wait(&wg):
-		// scan finished
+		return err
 	}
 	return nil
 }
